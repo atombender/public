@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>System 7 Mouse</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        cursor: none;
+        /* Classic System 7 50% dither desktop */
+        background-color: #ffffff;
+        background-image:
+          linear-gradient(45deg, #888 25%, transparent 25%),
+          linear-gradient(-45deg, #888 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #888 75%),
+          linear-gradient(-45deg, transparent 75%, #888 75%);
+        background-size: 2px 2px;
+        background-position:
+          0 0,
+          0 1px,
+          1px -1px,
+          -1px 0;
+      }
+      #cursor {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 16px;
+        height: 16px;
+        pointer-events: none;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        z-index: 2147483647;
+        transform: translate3d(-100px, -100px, 0);
+        will-change: transform;
+      }
+      #prompt {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font:
+          12px Chicago,
+          "Geneva",
+          "Lucida Grande",
+          system-ui,
+          sans-serif;
+        color: #000;
+        background: rgba(255, 255, 255, 0.6);
+        z-index: 2147483646;
+      }
+      #prompt div {
+        padding: 16px 24px;
+        background: #fff;
+        border: 1px solid #000;
+        box-shadow: 2px 2px 0 #000;
+      }
+      body.locked #prompt {
+        display: none;
+      }
+      body.locked #cursor {
+        display: block;
+      }
+      body:not(.locked) #cursor {
+        display: none;
+      }
+
+      /* --- Menu bar --- */
+      #menubar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 20px;
+        background: #fff;
+        border-bottom: 1px solid #000;
+        display: flex;
+        align-items: center;
+        padding: 0 8px;
+        gap: 18px;
+        font:
+          12px "Chicago",
+          "Geneva",
+          "Lucida Grande",
+          system-ui,
+          sans-serif;
+        color: #000;
+        z-index: 50;
+        user-select: none;
+      }
+      #menubar .apple {
+        display: flex;
+        align-items: center;
+      }
+      #menubar .clock {
+        margin-left: auto;
+      }
+      #menubar .m {
+        cursor: default;
+      }
+
+      /* --- Desktop icons --- */
+      .icon {
+        position: fixed;
+        width: 64px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        user-select: none;
+        z-index: 10;
+      }
+      .icon .bm {
+        width: 32px;
+        height: 32px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+      .icon .label {
+        font:
+          11px "Chicago",
+          "Geneva",
+          "Lucida Grande",
+          system-ui,
+          sans-serif;
+        color: #000;
+        background: transparent;
+        padding: 0 3px;
+        line-height: 13px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="menubar">
+      <span class="apple" aria-hidden="true">
+        <svg width="11" height="13" viewBox="0 0 11 13" shape-rendering="crispEdges">
+          <rect x="6" y="0" width="1" height="2" fill="#000" />
+          <rect x="5" y="1" width="1" height="2" fill="#000" />
+          <rect x="2" y="3" width="7" height="1" fill="#000" />
+          <rect x="1" y="4" width="9" height="1" fill="#000" />
+          <rect x="1" y="5" width="9" height="3" fill="#000" />
+          <rect x="8" y="5" width="2" height="1" fill="#fff" />
+          <rect x="1" y="8" width="9" height="2" fill="#000" />
+          <rect x="2" y="10" width="7" height="1" fill="#000" />
+          <rect x="3" y="11" width="2" height="1" fill="#000" />
+          <rect x="6" y="11" width="2" height="1" fill="#000" />
+        </svg>
+      </span>
+      <span class="m">File</span>
+      <span class="m">Edit</span>
+      <span class="m">View</span>
+      <span class="m">Label</span>
+      <span class="m">Special</span>
+      <span class="clock" id="clock">3:47 PM</span>
+    </div>
+
+    <!-- Desktop icons. Decorative only — Pointer Lock swallows normal DOM
+         input, so they're just scenery for the simulated cursor to crawl
+         past. -->
+    <div class="icon" style="top: 34px; right: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Macintosh HD: a little all-in-one computer -->
+        <rect x="3" y="6" width="26" height="18" fill="#000" />
+        <rect x="4" y="7" width="24" height="16" fill="#fff" />
+        <rect x="6" y="9" width="20" height="10" fill="#000" />
+        <rect x="7" y="10" width="18" height="8" fill="#bbb" />
+        <rect x="23" y="21" width="2" height="1" fill="#000" />
+        <rect x="2" y="24" width="28" height="1" fill="#000" />
+        <rect x="4" y="25" width="24" height="2" fill="#000" />
+        <rect x="5" y="26" width="22" height="1" fill="#fff" />
+        <rect x="7" y="27" width="18" height="1" fill="#000" />
+        <rect x="9" y="28" width="14" height="1" fill="#000" />
+      </svg>
+      <span class="label">Macintosh HD</span>
+    </div>
+
+    <div class="icon" style="top: 110px; right: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Folder -->
+        <rect x="3" y="7" width="11" height="1" fill="#000" />
+        <rect x="2" y="8" width="13" height="1" fill="#000" />
+        <rect x="1" y="9" width="30" height="1" fill="#000" />
+        <rect x="1" y="10" width="1" height="16" fill="#000" />
+        <rect x="30" y="10" width="1" height="16" fill="#000" />
+        <rect x="1" y="26" width="30" height="1" fill="#000" />
+        <rect x="2" y="10" width="28" height="16" fill="#fff" />
+      </svg>
+      <span class="label">System Folder</span>
+    </div>
+
+    <div class="icon" style="top: 186px; right: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Folder -->
+        <rect x="3" y="7" width="11" height="1" fill="#000" />
+        <rect x="2" y="8" width="13" height="1" fill="#000" />
+        <rect x="1" y="9" width="30" height="1" fill="#000" />
+        <rect x="1" y="10" width="1" height="16" fill="#000" />
+        <rect x="30" y="10" width="1" height="16" fill="#000" />
+        <rect x="1" y="26" width="30" height="1" fill="#000" />
+        <rect x="2" y="10" width="28" height="16" fill="#fff" />
+      </svg>
+      <span class="label">Documents</span>
+    </div>
+
+    <div class="icon" style="top: 40px; left: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Document with folded corner -->
+        <rect x="6" y="3" width="15" height="1" fill="#000" />
+        <rect x="6" y="3" width="1" height="26" fill="#000" />
+        <rect x="6" y="28" width="20" height="1" fill="#000" />
+        <rect x="25" y="8" width="1" height="20" fill="#000" />
+        <rect x="21" y="3" width="1" height="1" fill="#000" />
+        <rect x="22" y="4" width="1" height="1" fill="#000" />
+        <rect x="23" y="5" width="1" height="1" fill="#000" />
+        <rect x="24" y="6" width="1" height="1" fill="#000" />
+        <rect x="25" y="7" width="1" height="1" fill="#000" />
+        <rect x="21" y="4" width="1" height="4" fill="#000" />
+        <rect x="21" y="8" width="5" height="1" fill="#000" />
+        <rect x="7" y="4" width="14" height="24" fill="#fff" />
+        <rect x="22" y="9" width="3" height="19" fill="#fff" />
+        <rect x="9" y="11" width="12" height="1" fill="#000" />
+        <rect x="9" y="14" width="14" height="1" fill="#000" />
+        <rect x="9" y="17" width="14" height="1" fill="#000" />
+        <rect x="9" y="20" width="11" height="1" fill="#000" />
+        <rect x="9" y="23" width="13" height="1" fill="#000" />
+      </svg>
+      <span class="label">Read Me</span>
+    </div>
+
+    <div class="icon" style="top: 140px; left: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Folder -->
+        <rect x="3" y="7" width="11" height="1" fill="#000" />
+        <rect x="2" y="8" width="13" height="1" fill="#000" />
+        <rect x="1" y="9" width="30" height="1" fill="#000" />
+        <rect x="1" y="10" width="1" height="16" fill="#000" />
+        <rect x="30" y="10" width="1" height="16" fill="#000" />
+        <rect x="1" y="26" width="30" height="1" fill="#000" />
+        <rect x="2" y="10" width="28" height="16" fill="#fff" />
+      </svg>
+      <span class="label">Applications</span>
+    </div>
+
+    <div class="icon" style="bottom: 16px; right: 16px">
+      <svg class="bm" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- Trash can -->
+        <rect x="13" y="3" width="6" height="1" fill="#000" />
+        <rect x="12" y="4" width="1" height="1" fill="#000" />
+        <rect x="19" y="4" width="1" height="1" fill="#000" />
+        <rect x="12" y="5" width="8" height="1" fill="#000" />
+        <rect x="7" y="7" width="18" height="1" fill="#000" />
+        <rect x="7" y="8" width="18" height="2" fill="#fff" />
+        <rect x="7" y="10" width="18" height="1" fill="#000" />
+        <rect x="9" y="11" width="1" height="16" fill="#000" />
+        <rect x="22" y="11" width="1" height="16" fill="#000" />
+        <rect x="9" y="27" width="14" height="1" fill="#000" />
+        <rect x="10" y="11" width="12" height="16" fill="#fff" />
+        <rect x="13" y="12" width="1" height="14" fill="#000" />
+        <rect x="16" y="12" width="1" height="14" fill="#000" />
+        <rect x="19" y="12" width="1" height="14" fill="#000" />
+      </svg>
+      <span class="label">Trash</span>
+    </div>
+
+    <div id="prompt">
+      <div>Click to enter System 7. Press Esc to leave.</div>
+    </div>
+    <canvas id="cursor" width="16" height="16"></canvas>
+
+    <script>
+      (() => {
+        // ---------- Draw the classic System 7 arrow cursor ----------
+        // Hotspot is at (0, 0) — the tip of the arrow.
+        // Legend: '.' transparent, 'K' black, 'W' white
+        const BITMAP = [
+          "K...............",
+          "KK..............",
+          "KWK.............",
+          "KWWK............",
+          "KWWWK...........",
+          "KWWWWK..........",
+          "KWWWWWK.........",
+          "KWWWWWWK........",
+          "KWWWWWWWK.......",
+          "KWWWWWWWWK......",
+          "KWWWWWKKKKK.....",
+          "KWWKWWK.........",
+          "KWK.KWWK........",
+          "KK..KWWK........",
+          "K....KWWK.......",
+          ".....KWWK.......",
+        ];
+        const cursor = document.getElementById("cursor");
+        const ctx = cursor.getContext("2d");
+        for (let y = 0; y < BITMAP.length; y++) {
+          const row = BITMAP[y];
+          for (let x = 0; x < row.length; x++) {
+            const c = row[x];
+            if (c === "K") ctx.fillStyle = "#000";
+            else if (c === "W") ctx.fillStyle = "#fff";
+            else continue;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+
+        // ---------- Sluggish System 7 motion model ----------
+        //
+        // Old Mac OS processed mouse input in integer "mickeys" from the ADB bus,
+        // then ran each packet through a piecewise mouse-scaling curve before
+        // updating QuickDraw's cursor position. Below a threshold the cursor moved
+        // one-to-one with the mouse; above it, a small multiplier kicked in. On
+        // modern high-res displays the whole thing feels sluggish — which is the
+        // point.
+        //
+        // We mimic that by:
+        //   1. Accumulating real pointer deltas between frames (browser deltas are
+        //      sub-pixel fractions; we sum them up rather than processing per-event).
+        //   2. On each 60Hz tick, treating that summed delta as one "mouse packet"
+        //      and running it through a piecewise linear curve.
+        //   3. Snapping the simulated cursor to integer pixels (System 7 had no
+        //      sub-pixel cursor positioning).
+
+        let accumDX = 0;
+        let accumDY = 0;
+
+        // Simulated cursor position, integer pixels (like QuickDraw).
+        let simX = Math.floor(window.innerWidth / 2);
+        let simY = Math.floor(window.innerHeight / 2);
+
+        // Fractional accumulator so slow drags still move eventually.
+        let fracX = 0;
+        let fracY = 0;
+
+        // Pointer Lock. Without it, the real (hidden) cursor marches off the
+        // edge of the window at desk speed — far faster than the simulated
+        // cursor can follow — and the browser stops delivering mousemove
+        // events. Locking pins the real cursor and gives us raw deltas.
+        const body = document.body;
+        function isLocked() {
+          return document.pointerLockElement === body;
+        }
+        body.addEventListener("click", () => {
+          if (!isLocked()) body.requestPointerLock?.();
+        });
+        document.addEventListener("pointerlockchange", () => {
+          if (isLocked()) {
+            body.classList.add("locked");
+          } else {
+            body.classList.remove("locked");
+            accumDX = 0;
+            accumDY = 0;
+          }
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!isLocked()) return;
+          accumDX += e.movementX;
+          accumDY += e.movementY;
+        });
+
+        // Classic Mac mouse-scaling curve. Two regimes separated by a sharp knee:
+        //
+        //   - Precision regime (slow/medium movement): flat ~0.3× gain. Small hand
+        //     movements barely move the cursor, so pointing in a small area is
+        //     effortless. But no amount of "just moving faster" escapes this —
+        //     you'll crawl across the screen.
+        //   - Throw regime (fast flick): gain shoots up to ~3.8×. This is the only
+        //     way to cover distance. You have to actually throw the mouse.
+        //
+        // The transition is a logistic sigmoid so there's no discontinuity, but
+        // the steepness makes it feel like a cliff. Centered at ~24 px/frame
+        // (≈1440 px/sec at 60Hz), which is "a deliberate sweep, not a drift".
+        const SLUGGISH_GAIN = 0.1;
+        const THROW_GAIN = 1.1;
+        const KNEE_SPEED = 90; // pixels/frame where gain is halfway between
+        const KNEE_STEEPNESS = 0.38; // higher = sharper cliff
+        function os7Scale(speed) {
+          if (speed < 0.4) return 0; // hand-jitter deadzone
+          const s = 1 / (1 + Math.exp(-KNEE_STEEPNESS * (speed - KNEE_SPEED)));
+          return SLUGGISH_GAIN + (THROW_GAIN - SLUGGISH_GAIN) * s;
+        }
+
+        function tick() {
+          const dx = accumDX;
+          const dy = accumDY;
+          accumDX = 0;
+          accumDY = 0;
+
+          const speed = Math.hypot(dx, dy);
+          if (speed > 0) {
+            const scale = os7Scale(speed);
+            fracX += dx * scale;
+            fracY += dy * scale;
+            const stepX = Math.trunc(fracX);
+            const stepY = Math.trunc(fracY);
+            fracX -= stepX;
+            fracY -= stepY;
+            simX += stepX;
+            simY += stepY;
+          }
+
+          // Clamp to the viewport, the way the screen's CRT bezel clamped the
+          // QuickDraw mouse region.
+          if (simX < 0) {
+            simX = 0;
+            fracX = 0;
+          }
+          if (simY < 0) {
+            simY = 0;
+            fracY = 0;
+          }
+          const maxX = window.innerWidth - 1;
+          const maxY = window.innerHeight - 1;
+          if (simX > maxX) {
+            simX = maxX;
+            fracX = 0;
+          }
+          if (simY > maxY) {
+            simY = maxY;
+            fracY = 0;
+          }
+
+          cursor.style.transform = `translate3d(${simX}px, ${simY}px, 0)`;
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+
+        // Menu-bar clock. Format matches the System 7 control strip clock.
+        const clockEl = document.getElementById("clock");
+        function updateClock() {
+          const d = new Date();
+          let h = d.getHours();
+          const m = d.getMinutes();
+          const ampm = h >= 12 ? "PM" : "AM";
+          h = h % 12;
+          if (h === 0) h = 12;
+          clockEl.textContent = `${h}:${String(m).padStart(2, "0")} ${ampm}`;
+        }
+        updateClock();
+        setInterval(updateClock, 15000);
+      })();
+    </script>
+  </body>
+</html>
